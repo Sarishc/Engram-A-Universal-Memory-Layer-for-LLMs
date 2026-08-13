@@ -17,8 +17,8 @@
 
 1. **Clone and setup:**
 ```bash
-git clone <your-repo>
-cd engram
+git clone https://github.com/Sarishc/Engram-A-Universal-Memory-Layer-for-LLMs.git
+cd Engram-A-Universal-Memory-Layer-for-LLMs
 cp .env.example .env
 # Edit .env with your configuration
 ```
