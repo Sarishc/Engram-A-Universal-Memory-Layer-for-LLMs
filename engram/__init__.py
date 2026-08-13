@@ -1,7 +1,7 @@
 """Engram - Universal Memory Layer for Multi-Provider LLMs.
 
 A provider-agnostic semantic memory service that stores, retrieves, and consolidates
-memories for LLM applications with multi-tenant isolation and sub-100ms retrieval times.
+memories for LLM applications with multi-tenant isolation.
 """
 
 __version__ = "0.1.0"
