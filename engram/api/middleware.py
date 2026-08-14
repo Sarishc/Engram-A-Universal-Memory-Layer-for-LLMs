@@ -1,20 +1,21 @@
 """FastAPI middleware for authentication and request logging."""
 
+from collections.abc import Callable
 import time
 import uuid
-from typing import Callable, Optional
-from datetime import datetime
 
-from fastapi import Request, Response, HTTPException, status
-from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
+from fastapi import HTTPException, Request, Response, status
+from fastapi.responses import JSONResponse
+from fastapi.security import HTTPBearer
 from starlette.middleware.base import BaseHTTPMiddleware
 
-from engram.utils.logger import get_logger
 from engram.api.auth import ApiKeyManager
-from engram.database.apikeys import ApiKey
 from engram.database.analytics import RequestLog
+from engram.database.apikeys import ApiKey
 from engram.database.postgres import get_db_session
 from engram.utils.ids import generate_ulid
+from engram.utils.logger import get_logger
+
 
 logger = get_logger(__name__)
 
@@ -27,7 +28,7 @@ class AuthMiddleware(BaseHTTPMiddleware):
 
     def __init__(self, app, require_auth: bool = True):
         """Initialize auth middleware.
-        
+
         Args:
             app: FastAPI app
             require_auth: Whether to require authentication
@@ -53,9 +54,9 @@ class AuthMiddleware(BaseHTTPMiddleware):
         auth_header = request.headers.get("authorization", "")
         if not auth_header.startswith("Bearer "):
             if self.require_auth:
-                raise HTTPException(
+                return JSONResponse(
                     status_code=status.HTTP_401_UNAUTHORIZED,
-                    detail="Missing or invalid authorization header",
+                    content={"detail": "Missing or invalid authorization header"},
                     headers={"WWW-Authenticate": "Bearer"},
                 )
             else:
@@ -68,12 +69,12 @@ class AuthMiddleware(BaseHTTPMiddleware):
         # Extract and validate API key
         api_key = auth_header[7:]  # Remove "Bearer " prefix
         api_key_record = ApiKeyManager.validate_api_key(api_key)
-        
+
         if not api_key_record:
             if self.require_auth:
-                raise HTTPException(
+                return JSONResponse(
                     status_code=status.HTTP_401_UNAUTHORIZED,
-                    detail="Invalid API key",
+                    content={"detail": "Invalid API key"},
                     headers={"WWW-Authenticate": "Bearer"},
                 )
             else:
@@ -133,20 +134,20 @@ class RequestLoggingMiddleware(BaseHTTPMiddleware):
             # Extract request info
             tenant_id = getattr(request.state, "tenant_id", None)
             user_id = getattr(request.state, "user_id", None)
-            
+
             # Extract additional metadata
             user_agent = request.headers.get("user-agent", "")
             ip_address = request.client.host if request.client else None
-            
+
             # Estimate tokens and cost (placeholder)
             tokens_used = None
             cost_usd = None
-            
+
             # Try to extract from response headers or body
             if hasattr(response, "headers"):
                 tokens_used = response.headers.get("x-tokens-used")
                 cost_usd = response.headers.get("x-cost-usd")
-                
+
             if tokens_used:
                 tokens_used = int(tokens_used)
             if cost_usd:
@@ -169,7 +170,7 @@ class RequestLoggingMiddleware(BaseHTTPMiddleware):
                 metadata={
                     "query_params": dict(request.query_params),
                     "content_type": request.headers.get("content-type", ""),
-                }
+                },
             )
 
             # Save to database
@@ -187,7 +188,7 @@ class RequestLoggingMiddleware(BaseHTTPMiddleware):
                     "duration_ms": duration_ms,
                     "tenant_id": tenant_id,
                     "user_id": user_id,
-                }
+                },
             )
 
         except Exception as e:
@@ -196,13 +197,14 @@ class RequestLoggingMiddleware(BaseHTTPMiddleware):
 
 def require_scope(required_scope: str):
     """Decorator to require a specific API scope.
-    
+
     Args:
         required_scope: Required permission scope
-        
+
     Returns:
         Decorator function
     """
+
     def decorator(func):
         async def wrapper(request: Request, *args, **kwargs):
             # Check if API key is present
@@ -221,20 +223,22 @@ def require_scope(required_scope: str):
                 )
 
             return await func(request, *args, **kwargs)
+
         return wrapper
+
     return decorator
 
 
-def get_current_tenant_id(request: Request) -> Optional[str]:
+def get_current_tenant_id(request: Request) -> str | None:
     """Get current tenant ID from request."""
     return getattr(request.state, "tenant_id", None)
 
 
-def get_current_user_id(request: Request) -> Optional[str]:
+def get_current_user_id(request: Request) -> str | None:
     """Get current user ID from request."""
     return getattr(request.state, "user_id", None)
 
 
-def get_current_api_key(request: Request) -> Optional[ApiKey]:
+def get_current_api_key(request: Request) -> ApiKey | None:
     """Get current API key from request."""
     return getattr(request.state, "api_key", None)

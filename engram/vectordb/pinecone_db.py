@@ -1,12 +1,18 @@
 """Pinecone vector database implementation."""
 
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any
 
 import pinecone
 
-from engram.vectordb.base import VectorIndex, VectorHit, VectorDBError, cosine_similarity
 from engram.utils.config import get_settings
 from engram.utils.logger import get_logger
+from engram.vectordb.base import (
+    VectorDBError,
+    VectorHit,
+    VectorIndex,
+    cosine_similarity,
+)
+
 
 logger = get_logger(__name__)
 settings = get_settings()
@@ -17,14 +23,14 @@ class PineconeVectorIndex(VectorIndex):
 
     def __init__(
         self,
-        api_key: Optional[str] = None,
-        environment: Optional[str] = None,
-        index_name: Optional[str] = None,
-        dimension: Optional[int] = None,
+        api_key: str | None = None,
+        environment: str | None = None,
+        index_name: str | None = None,
+        dimension: int | None = None,
         metric: str = "cosine",
     ):
         """Initialize Pinecone vector index.
-        
+
         Args:
             api_key: Pinecone API key
             environment: Pinecone environment (deprecated, not used in v3+)
@@ -37,18 +43,18 @@ class PineconeVectorIndex(VectorIndex):
         self.index_name = index_name or settings.pinecone_index
         self.dimension = dimension
         self.metric = metric
-        
+
         if not self.api_key:
             raise VectorDBError(
                 "Pinecone API key not provided",
                 provider_name=self.provider_name,
                 operation="init",
             )
-        
+
         try:
             # Initialize Pinecone client
             pinecone.init(api_key=self.api_key)
-            
+
             # Get or create index
             if self.index_name not in [idx.name for idx in pinecone.list_indexes()]:
                 if not self.dimension:
@@ -57,7 +63,7 @@ class PineconeVectorIndex(VectorIndex):
                         provider_name=self.provider_name,
                         operation="create_index",
                     )
-                
+
                 pinecone.create_index(
                     name=self.index_name,
                     dimension=self.dimension,
@@ -66,17 +72,19 @@ class PineconeVectorIndex(VectorIndex):
                 logger.info(f"Created new Pinecone index: {self.index_name}")
             else:
                 logger.info(f"Using existing Pinecone index: {self.index_name}")
-            
+
             # Get index instance
             self.index = pinecone.Index(self.index_name)
-            
+
             # Get index stats to determine dimension if not provided
             if not self.dimension:
                 stats = self.index.describe_index_stats()
                 self.dimension = stats.dimension
-            
-            logger.info(f"Initialized Pinecone with index: {self.index_name}, dimension: {self.dimension}")
-            
+
+            logger.info(
+                f"Initialized Pinecone with index: {self.index_name}, dimension: {self.dimension}"
+            )
+
         except Exception as e:
             logger.error(f"Failed to initialize Pinecone: {e}")
             raise VectorDBError(
@@ -84,41 +92,41 @@ class PineconeVectorIndex(VectorIndex):
                 provider_name=self.provider_name,
                 operation="init",
                 original_error=e,
-            )
+            ) from e
 
     def _get_namespace_key(self, namespace: str) -> str:
         """Convert namespace to Pinecone namespace format.
-        
+
         Args:
             namespace: Namespace identifier
-            
+
         Returns:
             Pinecone namespace string
         """
         # Pinecone namespaces are limited to 45 characters and alphanumeric + hyphen
         # Convert colons to hyphens and ensure valid format
         safe_namespace = namespace.replace(":", "-").replace("_", "-")
-        
+
         # Ensure it's not empty and within length limit
         if not safe_namespace:
             safe_namespace = "default"
-        
+
         if len(safe_namespace) > 45:
             safe_namespace = safe_namespace[:45]
-        
+
         return safe_namespace
 
     def upsert(
         self,
-        items: List[Tuple[str, List[float], Dict[str, Any]]],
+        items: list[tuple[str, list[float], dict[str, Any]]],
         namespace: str,
     ) -> None:
         """Upsert vectors with metadata.
-        
+
         Args:
             items: List of (id, vector, metadata) tuples
             namespace: Namespace/collection identifier
-            
+
         Raises:
             VectorDBError: If upsert operation fails
         """
@@ -127,30 +135,32 @@ class PineconeVectorIndex(VectorIndex):
 
         try:
             pinecone_namespace = self._get_namespace_key(namespace)
-            
+
             # Prepare vectors for Pinecone
             vectors_to_upsert = []
             for memory_id, vector, metadata in items:
                 # Add namespace to metadata
                 metadata["namespace"] = namespace
-                
+
                 # Create unique ID with namespace prefix
                 pinecone_id = f"{namespace}:{memory_id}"
-                
-                vectors_to_upsert.append({
-                    "id": pinecone_id,
-                    "values": vector,
-                    "metadata": metadata,
-                })
-            
+
+                vectors_to_upsert.append(
+                    {
+                        "id": pinecone_id,
+                        "values": vector,
+                        "metadata": metadata,
+                    }
+                )
+
             # Upsert to Pinecone
             self.index.upsert(
                 vectors=vectors_to_upsert,
                 namespace=pinecone_namespace,
             )
-            
+
             logger.debug(f"Upserted {len(items)} vectors to namespace: {namespace}")
-            
+
         except Exception as e:
             logger.error(f"Pinecone upsert failed: {e}")
             raise VectorDBError(
@@ -158,26 +168,26 @@ class PineconeVectorIndex(VectorIndex):
                 provider_name=self.provider_name,
                 operation="upsert",
                 original_error=e,
-            )
+            ) from e
 
     def query(
         self,
-        vectors: List[List[float]],
+        vectors: list[list[float]],
         top_k: int,
         namespace: str,
-        filter_dict: Optional[Dict[str, Any]] = None,
-    ) -> List[List[VectorHit]]:
+        filter_dict: dict[str, Any] | None = None,
+    ) -> list[list[VectorHit]]:
         """Query similar vectors.
-        
+
         Args:
             vectors: List of query vectors
             top_k: Number of top results to return
             namespace: Namespace/collection identifier
             filter_dict: Optional metadata filters
-            
+
         Returns:
             List of hit lists (one per query vector)
-            
+
         Raises:
             VectorDBError: If query operation fails
         """
@@ -186,11 +196,11 @@ class PineconeVectorIndex(VectorIndex):
 
         try:
             pinecone_namespace = self._get_namespace_key(namespace)
-            
+
             # Add namespace filter
             where_filter = filter_dict or {}
             where_filter["namespace"] = namespace
-            
+
             # Query Pinecone
             results = self.index.query(
                 vector=vectors,
@@ -199,7 +209,7 @@ class PineconeVectorIndex(VectorIndex):
                 filter=where_filter if where_filter else None,
                 include_metadata=True,
             )
-            
+
             # Convert to VectorHit objects
             hits_list = []
             for query_result in results.matches:
@@ -207,20 +217,26 @@ class PineconeVectorIndex(VectorIndex):
                 for match in query_result:
                     # Extract original memory ID from Pinecone ID
                     pinecone_id = match.id
-                    memory_id = pinecone_id.split(":", 1)[1] if ":" in pinecone_id else pinecone_id
-                    
+                    memory_id = (
+                        pinecone_id.split(":", 1)[1]
+                        if ":" in pinecone_id
+                        else pinecone_id
+                    )
+
                     hit = VectorHit(
                         id=memory_id,
                         score=match.score or 0.0,
                         metadata=match.metadata or {},
                     )
                     hits.append(hit)
-                
+
                 hits_list.append(hits)
-            
-            logger.debug(f"Queried {len(vectors)} vectors, got {len(hits_list)} result sets")
+
+            logger.debug(
+                f"Queried {len(vectors)} vectors, got {len(hits_list)} result sets"
+            )
             return hits_list
-            
+
         except Exception as e:
             logger.error(f"Pinecone query failed: {e}")
             raise VectorDBError(
@@ -228,19 +244,19 @@ class PineconeVectorIndex(VectorIndex):
                 provider_name=self.provider_name,
                 operation="query",
                 original_error=e,
-            )
+            ) from e
 
     def delete(
         self,
-        ids: List[str],
+        ids: list[str],
         namespace: str,
     ) -> None:
         """Delete vectors by IDs.
-        
+
         Args:
             ids: List of vector IDs to delete
             namespace: Namespace/collection identifier
-            
+
         Raises:
             VectorDBError: If delete operation fails
         """
@@ -249,18 +265,18 @@ class PineconeVectorIndex(VectorIndex):
 
         try:
             pinecone_namespace = self._get_namespace_key(namespace)
-            
+
             # Create Pinecone IDs with namespace prefix
             pinecone_ids = [f"{namespace}:{memory_id}" for memory_id in ids]
-            
+
             # Delete from Pinecone
             self.index.delete(
                 ids=pinecone_ids,
                 namespace=pinecone_namespace,
             )
-            
+
             logger.debug(f"Deleted {len(ids)} vectors from namespace: {namespace}")
-            
+
         except Exception as e:
             logger.error(f"Pinecone delete failed: {e}")
             raise VectorDBError(
@@ -268,42 +284,42 @@ class PineconeVectorIndex(VectorIndex):
                 provider_name=self.provider_name,
                 operation="delete",
                 original_error=e,
-            )
+            ) from e
 
     def similarity_threshold(
         self,
-        vector_a: List[float],
-        vector_b: List[float],
+        vector_a: list[float],
+        vector_b: list[float],
     ) -> float:
         """Calculate similarity between two vectors.
-        
+
         Args:
             vector_a: First vector
             vector_b: Second vector
-            
+
         Returns:
             Similarity score (0.0 to 1.0)
         """
         return cosine_similarity(vector_a, vector_b)
 
-    def get_stats(self, namespace: str) -> Dict[str, Any]:
+    def get_stats(self, namespace: str) -> dict[str, Any]:
         """Get collection statistics.
-        
+
         Args:
             namespace: Namespace/collection identifier
-            
+
         Returns:
             Dictionary with collection statistics
         """
         try:
             pinecone_namespace = self._get_namespace_key(namespace)
-            
+
             # Get index stats
             stats = self.index.describe_index_stats()
-            
+
             # Get namespace-specific stats
             namespace_stats = stats.namespaces.get(pinecone_namespace, {})
-            
+
             return {
                 "namespace": namespace,
                 "total_vectors": namespace_stats.get("vector_count", 0),
@@ -312,7 +328,7 @@ class PineconeVectorIndex(VectorIndex):
                 "metric": self.metric,
                 "provider": self.provider_name,
             }
-            
+
         except Exception as e:
             logger.error(f"Failed to get stats for namespace {namespace}: {e}")
             return {
@@ -325,22 +341,22 @@ class PineconeVectorIndex(VectorIndex):
     @property
     def provider_name(self) -> str:
         """Get the name of this vector database provider.
-        
+
         Returns:
             Provider name string
         """
         return "pinecone"
 
-    def health_check(self) -> Dict[str, Any]:
+    def health_check(self) -> dict[str, Any]:
         """Perform health check on Pinecone.
-        
+
         Returns:
             Dictionary with health status
         """
         try:
             # Try to get index stats
             stats = self.index.describe_index_stats()
-            
+
             return {
                 "status": "healthy",
                 "provider": self.provider_name,
@@ -348,7 +364,7 @@ class PineconeVectorIndex(VectorIndex):
                 "total_vectors": stats.total_vector_count,
                 "dimension": self.dimension,
             }
-            
+
         except Exception as e:
             logger.error(f"Pinecone health check failed: {e}")
             return {

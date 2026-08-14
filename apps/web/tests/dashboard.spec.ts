@@ -9,15 +9,15 @@ test.describe('Dashboard', () => {
 
     // Check if KPI cards are present
     await expect(page.getByText('Total Memories')).toBeVisible();
-    await expect(page.getByText('Documents')).toBeVisible();
-    await expect(page.getByText('Connections')).toBeVisible();
-    await expect(page.getByText('P95 Latency')).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Documents', exact: true })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Connections', exact: true })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'P95 Latency', exact: true })).toBeVisible();
 
     // Check if quick actions are present
     await expect(page.getByText('Quick Actions')).toBeVisible();
     await expect(page.getByText('Ingest URL')).toBeVisible();
     await expect(page.getByText('Upload File')).toBeVisible();
-    await expect(page.getByText('Open Chat')).toBeVisible();
+    await expect(page.getByText('Start Chat')).toBeVisible();
     await expect(page.getByText('Explore Graph')).toBeVisible();
   });
 
@@ -36,10 +36,10 @@ test.describe('Dashboard', () => {
     await page.goto('/');
 
     // Click on "Open Chat" quick action
-    await page.getByText('Open Chat').click();
+    await page.getByText('Start Chat').click();
 
     // Should navigate to chat page
     await expect(page).toHaveURL(/.*\/chat/);
-    await expect(page.getByRole('heading', { name: /chat with memories/i })).toBeVisible();
+    await expect(page.getByRole('heading', { name: /chat with memories/i, level: 1 })).toBeVisible();
   });
 });

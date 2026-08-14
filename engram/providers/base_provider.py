@@ -1,9 +1,10 @@
 """Base provider interfaces for embeddings and LLM services."""
 
 from abc import ABC, abstractmethod
-from typing import Any, Dict, List, Optional
+from typing import Any, ClassVar
 
 from engram.utils.logger import get_logger
+
 
 logger = get_logger(__name__)
 
@@ -12,15 +13,15 @@ class EmbeddingsProvider(ABC):
     """Abstract base class for embeddings providers."""
 
     @abstractmethod
-    def embed_texts(self, texts: List[str]) -> List[List[float]]:
+    def embed_texts(self, texts: list[str]) -> list[list[float]]:
         """Generate embeddings for a list of texts.
-        
+
         Args:
             texts: List of text strings to embed
-            
+
         Returns:
             List of embedding vectors (list of floats)
-            
+
         Raises:
             EmbeddingsError: If embedding generation fails
         """
@@ -29,7 +30,7 @@ class EmbeddingsProvider(ABC):
     @abstractmethod
     def get_embedding_dimension(self) -> int:
         """Get the dimension of embeddings produced by this provider.
-        
+
         Returns:
             Embedding dimension as integer
         """
@@ -39,7 +40,7 @@ class EmbeddingsProvider(ABC):
     @abstractmethod
     def provider_name(self) -> str:
         """Get the name of this provider.
-        
+
         Returns:
             Provider name string
         """
@@ -53,21 +54,21 @@ class LLMProvider(ABC):
     def complete(
         self,
         prompt: str,
-        max_tokens: Optional[int] = None,
-        temperature: Optional[float] = None,
+        max_tokens: int | None = None,
+        temperature: float | None = None,
         **kwargs: Any,
     ) -> str:
         """Generate text completion using the LLM.
-        
+
         Args:
             prompt: Input prompt text
             max_tokens: Maximum tokens to generate
             temperature: Sampling temperature (0.0 to 1.0)
             **kwargs: Additional provider-specific parameters
-            
+
         Returns:
             Generated text completion
-            
+
         Raises:
             LLMError: If completion generation fails
         """
@@ -77,7 +78,7 @@ class LLMProvider(ABC):
     @abstractmethod
     def provider_name(self) -> str:
         """Get the name of this provider.
-        
+
         Returns:
             Provider name string
         """
@@ -87,7 +88,7 @@ class LLMProvider(ABC):
     @abstractmethod
     def max_tokens(self) -> int:
         """Get the maximum tokens supported by this provider.
-        
+
         Returns:
             Maximum tokens as integer
         """
@@ -97,7 +98,9 @@ class LLMProvider(ABC):
 class ProviderError(Exception):
     """Base exception for provider-related errors."""
 
-    def __init__(self, message: str, provider_name: str, original_error: Optional[Exception] = None):
+    def __init__(
+        self, message: str, provider_name: str, original_error: Exception | None = None
+    ):
         super().__init__(message)
         self.provider_name = provider_name
         self.original_error = original_error
@@ -118,13 +121,13 @@ class LLMError(ProviderError):
 class ProviderFactory:
     """Factory class for creating provider instances."""
 
-    _embeddings_providers: Dict[str, type] = {}
-    _llm_providers: Dict[str, type] = {}
+    _embeddings_providers: ClassVar[dict[str, type]] = {}
+    _llm_providers: ClassVar[dict[str, type]] = {}
 
     @classmethod
     def register_embeddings_provider(cls, name: str, provider_class: type) -> None:
         """Register an embeddings provider.
-        
+
         Args:
             name: Provider name
             provider_class: Provider class implementing EmbeddingsProvider
@@ -135,7 +138,7 @@ class ProviderFactory:
     @classmethod
     def register_llm_provider(cls, name: str, provider_class: type) -> None:
         """Register an LLM provider.
-        
+
         Args:
             name: Provider name
             provider_class: Provider class implementing LLMProvider
@@ -144,60 +147,58 @@ class ProviderFactory:
         logger.info(f"Registered LLM provider: {name}")
 
     @classmethod
-    def create_embeddings_provider(
-        cls, name: str, **kwargs: Any
-    ) -> EmbeddingsProvider:
+    def create_embeddings_provider(cls, name: str, **kwargs: Any) -> EmbeddingsProvider:
         """Create an embeddings provider instance.
-        
+
         Args:
             name: Provider name
             **kwargs: Provider-specific configuration
-            
+
         Returns:
             EmbeddingsProvider instance
-            
+
         Raises:
             ValueError: If provider is not registered
         """
         if name not in cls._embeddings_providers:
             raise ValueError(f"Unknown embeddings provider: {name}")
-        
+
         provider_class = cls._embeddings_providers[name]
         return provider_class(**kwargs)
 
     @classmethod
     def create_llm_provider(cls, name: str, **kwargs: Any) -> LLMProvider:
         """Create an LLM provider instance.
-        
+
         Args:
             name: Provider name
             **kwargs: Provider-specific configuration
-            
+
         Returns:
             LLMProvider instance
-            
+
         Raises:
             ValueError: If provider is not registered
         """
         if name not in cls._llm_providers:
             raise ValueError(f"Unknown LLM provider: {name}")
-        
+
         provider_class = cls._llm_providers[name]
         return provider_class(**kwargs)
 
     @classmethod
-    def list_embeddings_providers(cls) -> List[str]:
+    def list_embeddings_providers(cls) -> list[str]:
         """List available embeddings providers.
-        
+
         Returns:
             List of provider names
         """
         return list(cls._embeddings_providers.keys())
 
     @classmethod
-    def list_llm_providers(cls) -> List[str]:
+    def list_llm_providers(cls) -> list[str]:
         """List available LLM providers.
-        
+
         Returns:
             List of provider names
         """

@@ -169,9 +169,21 @@ def mock_get_settings(mock_settings):
 def test_client():
     """Create a test client for API testing."""
     from fastapi.testclient import TestClient
+    from engram.api.middleware import AuthMiddleware
     from engram.api.server import app
-    
-    return TestClient(app)
+
+    auth_middleware = next(
+        middleware for middleware in app.user_middleware if middleware.cls is AuthMiddleware
+    )
+    original_setting = auth_middleware.options["require_auth"]
+    auth_middleware.options["require_auth"] = False
+    app.middleware_stack = None
+    try:
+        with TestClient(app) as client:
+            yield client
+    finally:
+        auth_middleware.options["require_auth"] = original_setting
+        app.middleware_stack = None
 
 
 @pytest.fixture

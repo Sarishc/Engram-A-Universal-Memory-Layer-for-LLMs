@@ -153,7 +153,7 @@ export function SearchBar({
                 <span>Filter by content type</span>
               </div>
               <div className="flex items-center space-x-2">
-                <Badge variant="outline" className="text-xs">"exact phrase"</Badge>
+                <Badge variant="outline" className="text-xs">&quot;exact phrase&quot;</Badge>
                 <span>Search for exact phrases</span>
               </div>
             </div>

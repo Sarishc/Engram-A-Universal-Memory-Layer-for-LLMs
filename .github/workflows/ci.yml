@@ -116,7 +116,11 @@ jobs:
     - name: Run type checking
       working-directory: apps/web
       run: npx tsc --noEmit
-    
+
+    - name: Install Playwright browsers
+      working-directory: apps/web
+      run: npx playwright install --with-deps
+
     - name: Run tests
       working-directory: apps/web
       run: npm run test

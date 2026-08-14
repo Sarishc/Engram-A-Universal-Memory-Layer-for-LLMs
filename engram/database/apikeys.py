@@ -1,21 +1,9 @@
 """SQLAlchemy ORM models for API keys and authentication."""
 
 from datetime import datetime
-from typing import Dict, Any, List, Optional
-import enum
+from typing import Any
 
-from sqlalchemy import (
-    Column,
-    DateTime,
-    Integer,
-    String,
-    Text,
-    Index,
-    ForeignKey,
-    JSON,
-    Boolean,
-)
-from sqlalchemy.ext.declarative import declarative_base
+from sqlalchemy import JSON, Boolean, Column, DateTime, ForeignKey, Index, String
 from sqlalchemy.orm import relationship
 from sqlalchemy.sql import func
 
@@ -36,8 +24,12 @@ class ApiKey(Base):
     active = Column(Boolean, nullable=False, default=True, index=True)
     last_used_at = Column(DateTime(timezone=True), nullable=True)
     expires_at = Column(DateTime(timezone=True), nullable=True)
-    created_at = Column(DateTime(timezone=True), server_default=func.now(), nullable=False)
-    updated_at = Column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
+    created_at = Column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+    updated_at = Column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
+    )
 
     # Relationships
     tenant = relationship("Tenant")
@@ -51,7 +43,7 @@ class ApiKey(Base):
     def __repr__(self) -> str:
         return f"<ApiKey(id={self.id}, name={self.name}, active={self.active})>"
 
-    def to_dict(self, include_key_hash: bool = False) -> Dict[str, Any]:
+    def to_dict(self, include_key_hash: bool = False) -> dict[str, Any]:
         """Convert API key to dictionary."""
         result = {
             "id": self.id,
@@ -60,29 +52,31 @@ class ApiKey(Base):
             "name": self.name,
             "scopes": self.scopes,
             "active": self.active,
-            "last_used_at": self.last_used_at.isoformat() if self.last_used_at else None,
+            "last_used_at": self.last_used_at.isoformat()
+            if self.last_used_at
+            else None,
             "expires_at": self.expires_at.isoformat() if self.expires_at else None,
             "created_at": self.created_at.isoformat() if self.created_at else None,
             "updated_at": self.updated_at.isoformat() if self.updated_at else None,
         }
-        
+
         if include_key_hash:
             result["key_hash"] = self.key_hash
-            
+
         return result
 
     def has_scope(self, scope: str) -> bool:
         """Check if API key has a specific scope."""
         if not self.active:
             return False
-            
+
         # Admin scope grants all permissions
         if "admin:*" in self.scopes:
             return True
-            
+
         return scope in self.scopes
 
-    def has_any_scope(self, scopes: List[str]) -> bool:
+    def has_any_scope(self, scopes: list[str]) -> bool:
         """Check if API key has any of the specified scopes."""
         return any(self.has_scope(scope) for scope in scopes)
 

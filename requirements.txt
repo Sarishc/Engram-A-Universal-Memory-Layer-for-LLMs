@@ -22,7 +22,7 @@ pillow==10.1.0
 PyMuPDF==1.23.8
 trafilatura==1.6.4
 beautifulsoup4==4.12.2
-faster-whisper==0.10.0
+faster-whisper==1.1.1
 ffmpeg-python==0.2.0
 
 # LLM Providers
@@ -68,5 +68,4 @@ python-jose[cryptography]==3.3.0
 prometheus-client==0.19.0
 
 # Additional Utilities
-python-ulid==1.1.0
 requests==2.31.0

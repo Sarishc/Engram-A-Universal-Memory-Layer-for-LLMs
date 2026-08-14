@@ -1,17 +1,14 @@
 """Alembic environment configuration."""
 
 from logging.config import fileConfig
-from sqlalchemy import engine_from_config
-from sqlalchemy import pool
+
 from alembic import context
+from sqlalchemy import engine_from_config, pool
 
 # Import your models here
 from engram.database.models import Base
-from engram.database.graph_models import Node, Edge  # Import graph models
-from engram.database.jobs import Job, JobStatus, JobType  # Import job models
-from engram.database.apikeys import ApiKey  # Import API key models
-from engram.database.analytics import RequestLog, SystemMetrics  # Import analytics models
 from engram.utils.config import get_settings
+
 
 # this is the Alembic Config object, which provides
 # access to the values within the .ini file in use.
@@ -74,9 +71,7 @@ def run_migrations_online() -> None:
     )
 
     with connectable.connect() as connection:
-        context.configure(
-            connection=connection, target_metadata=target_metadata
-        )
+        context.configure(connection=connection, target_metadata=target_metadata)
 
         with context.begin_transaction():
             context.run_migrations()

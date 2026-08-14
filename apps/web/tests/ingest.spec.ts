@@ -15,6 +15,7 @@ test.describe('Ingest', () => {
 
   test('should switch between ingest tabs', async ({ page }) => {
     await page.goto('/ingest');
+    await page.waitForTimeout(300);
 
     // Click on File tab
     await page.getByRole('tab', { name: /file/i }).click();
@@ -40,13 +41,22 @@ test.describe('Ingest', () => {
   });
 
   test('should submit URL form with valid data', async ({ page }) => {
+    await page.route('**/v1/ingest/url', async (route) => {
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ job_id: 'test-job' }),
+      });
+    });
     await page.goto('/ingest');
+    await page.waitForTimeout(300);
+
+    // Select content type before editing the controlled form input.
+    await page.getByText('Web Page', { exact: true }).click();
 
     // Fill in URL
     await page.getByPlaceholder(/https:\/\/example.com\/article/i).fill('https://example.com/article');
-
-    // Select content type
-    await page.getByText(/web page/i).click();
+    await expect(page.getByPlaceholder(/https:\/\/example.com\/article/i)).toHaveValue('https://example.com/article');
 
     // Submit form
     await page.getByRole('button', { name: /start ingestion/i }).click();

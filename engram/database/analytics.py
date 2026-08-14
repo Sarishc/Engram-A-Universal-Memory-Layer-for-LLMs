@@ -1,20 +1,8 @@
 """SQLAlchemy ORM models for analytics and monitoring."""
 
-from datetime import datetime
-from typing import Dict, Any, Optional
+from typing import Any
 
-from sqlalchemy import (
-    Column,
-    DateTime,
-    Integer,
-    String,
-    Text,
-    Index,
-    ForeignKey,
-    JSON,
-    Float,
-)
-from sqlalchemy.ext.declarative import declarative_base
+from sqlalchemy import JSON, Column, DateTime, Float, ForeignKey, Index, Integer, String
 from sqlalchemy.orm import relationship
 from sqlalchemy.sql import func
 
@@ -39,7 +27,9 @@ class RequestLog(Base):
     user_agent = Column(String(500), nullable=True)
     ip_address = Column(String(45), nullable=True)  # IPv4 or IPv6
     request_metadata = Column(JSON, nullable=True, default=dict)  # Additional context
-    created_at = Column(DateTime(timezone=True), server_default=func.now(), nullable=False)
+    created_at = Column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
 
     # Relationships
     tenant = relationship("Tenant")
@@ -52,9 +42,11 @@ class RequestLog(Base):
     )
 
     def __repr__(self) -> str:
-        return f"<RequestLog(id={self.id}, route={self.route}, status={self.status_code})>"
+        return (
+            f"<RequestLog(id={self.id}, route={self.route}, status={self.status_code})>"
+        )
 
-    def to_dict(self) -> Dict[str, Any]:
+    def to_dict(self) -> dict[str, Any]:
         """Convert request log to dictionary."""
         return {
             "id": self.id,
@@ -85,7 +77,9 @@ class SystemMetrics(Base):
     metric_value = Column(Float, nullable=False)
     metric_unit = Column(String(50), nullable=True)  # e.g., "count", "ms", "bytes"
     tags = Column(JSON, nullable=True, default=dict)  # Additional labels
-    created_at = Column(DateTime(timezone=True), server_default=func.now(), nullable=False)
+    created_at = Column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
 
     # Relationships
     tenant = relationship("Tenant")
@@ -98,7 +92,7 @@ class SystemMetrics(Base):
     def __repr__(self) -> str:
         return f"<SystemMetrics(name={self.metric_name}, value={self.metric_value})>"
 
-    def to_dict(self) -> Dict[str, Any]:
+    def to_dict(self) -> dict[str, Any]:
         """Convert system metrics to dictionary."""
         return {
             "id": self.id,

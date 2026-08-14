@@ -4,7 +4,11 @@
 [![FastAPI](https://img.shields.io/badge/FastAPI-0.104+-green.svg)](https://fastapi.tiangolo.com/)
 [![License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-> A multimodal AI-powered second brain that ingests, processes, and connects knowledge from text, PDFs, images, videos, and chat exports. Features hybrid retrieval, knowledge graphs, and RAG-powered conversations with sub-100ms retrieval times.
+> Persistent memory infrastructure for AI applications: ingest multimodal knowledge, retrieve and rank relevant memories, assemble context, and ground provider-agnostic LLM interactions.
+
+Engram separates ingestion, durable metadata, vector retrieval, composite
+re-ranking, knowledge-graph exploration, and generation so each stage can be
+tested and operated independently. See the [architecture](docs/architecture.md).
 
 ## 🚀 Quick Start
 
@@ -68,13 +72,27 @@ The API will be available at:
 - **Router Proxy**: Drop-in LLM completion with automatic memory injection
 
 ### ⚡ Performance & Features
-- **Sub-100ms Retrieval**: Optimized vector search with ranking
+- **Measured re-ranking**: Reproducible local benchmark for the composite memory-ranking stage
 - **Multi-tenant**: Isolated knowledge spaces per user/organization
 - **Scalable**: PostgreSQL + ChromaDB/Pinecone backend
 - **API Keys**: Secure authentication with scoped permissions
 - **Analytics**: Request logging and performance monitoring
 - **Connectors**: Sync with Google Drive, Notion, Slack
 - **Smart Forgetting**: Automatic cleanup of low-importance memories
+
+## Performance Validation
+
+The repository includes a deterministic benchmark for Engram's implemented
+composite re-ranking stage. It measures 10,000 synthetic vector hits over 5
+warm-up and 20 measured runs, reporting median latency, p95 latency, and
+throughput. This excludes embeddings, network calls, and vector-database I/O.
+
+```bash
+python benchmarks/benchmark_reranking.py --records 10000 --warmup 5 --runs 20
+```
+
+See the complete [methodology and limitations](benchmarks/README.md) and
+[observed local result](benchmarks/results.md).
 
 ## 📖 Usage Examples
 
