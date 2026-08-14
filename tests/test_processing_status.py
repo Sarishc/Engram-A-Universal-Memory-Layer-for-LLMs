@@ -33,10 +33,10 @@ def test_get_queue_stats(client):
 
 
 def test_processing_status_validation(client):
-    """Test processing status endpoint validation."""
+    """Authentication runs before request validation on protected endpoints."""
     # Test missing job_id parameter
     response = client.get("/v1/processing/status")
-    assert response.status_code == 422  # Validation error
+    assert response.status_code == 401
 
 
 def test_processing_status_invalid_job_id(client):
