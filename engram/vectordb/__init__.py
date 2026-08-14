@@ -3,11 +3,12 @@
 from importlib import import_module
 from typing import Any
 
+
 __all__ = [
-    "VectorIndex",
-    "VectorHit", 
     "ChromaVectorIndex",
     "PineconeVectorIndex",
+    "VectorHit",
+    "VectorIndex",
 ]
 
 

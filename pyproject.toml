@@ -56,6 +56,7 @@ ignore = [
 
 [tool.ruff.isort]
 known-first-party = ["engram"]
+case-sensitive = true
 force-single-line = false
 force-sort-within-sections = true
 lines-after-imports = 2

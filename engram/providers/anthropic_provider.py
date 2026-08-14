@@ -1,13 +1,14 @@
 """Anthropic provider for LLM completions."""
 
-from typing import Any, Dict, Optional
+from typing import Any
 
 import anthropic
 from tenacity import retry, stop_after_attempt, wait_exponential
 
-from engram.providers.base_provider import LLMProvider, LLMError
+from engram.providers.base_provider import LLMError, LLMProvider
 from engram.utils.config import get_settings
 from engram.utils.logger import get_logger
+
 
 logger = get_logger(__name__)
 settings = get_settings()
@@ -18,12 +19,12 @@ class AnthropicLLMProvider(LLMProvider):
 
     def __init__(
         self,
-        api_key: Optional[str] = None,
+        api_key: str | None = None,
         model_name: str = "claude-3-sonnet-20240229",
         max_tokens: int = 2048,
     ):
         """Initialize Anthropic LLM provider.
-        
+
         Args:
             api_key: Anthropic API key (uses env var if not provided)
             model_name: Anthropic model name
@@ -32,46 +33,50 @@ class AnthropicLLMProvider(LLMProvider):
         self.api_key = api_key or settings.anthropic_api_key
         self.model_name = model_name
         self._max_tokens = max_tokens
-        
+
         if not self.api_key:
             raise LLMError(
                 "Anthropic API key not provided",
                 provider_name=self.provider_name,
             )
-        
+
         self.client = anthropic.Anthropic(api_key=self.api_key)
 
-    @retry(stop=stop_after_attempt(3), wait=wait_exponential(multiplier=1, min=4, max=10))
+    @retry(
+        stop=stop_after_attempt(3), wait=wait_exponential(multiplier=1, min=4, max=10)
+    )
     def complete(
         self,
         prompt: str,
-        max_tokens: Optional[int] = None,
-        temperature: Optional[float] = None,
+        max_tokens: int | None = None,
+        temperature: float | None = None,
         **kwargs: Any,
     ) -> str:
         """Generate text completion using Anthropic.
-        
+
         Args:
             prompt: Input prompt text
             max_tokens: Maximum tokens to generate
             temperature: Sampling temperature (0.0 to 1.0)
             **kwargs: Additional Anthropic parameters
-            
+
         Returns:
             Generated text completion
-            
+
         Raises:
             LLMError: If completion generation fails
         """
         try:
             # Use provided max_tokens or default
             tokens_to_use = max_tokens or self._max_tokens
-            
+
             # Use provided temperature or default
             temp_to_use = temperature if temperature is not None else 0.7
 
-            logger.debug(f"Generating Anthropic completion with model: {self.model_name}")
-            
+            logger.debug(
+                f"Generating Anthropic completion with model: {self.model_name}"
+            )
+
             response = self.client.messages.create(
                 model=self.model_name,
                 max_tokens=tokens_to_use,
@@ -90,12 +95,12 @@ class AnthropicLLMProvider(LLMProvider):
                 f"Failed to generate Anthropic completion: {e}",
                 provider_name=self.provider_name,
                 original_error=e,
-            )
+            ) from e
 
     @property
     def provider_name(self) -> str:
         """Get the name of this provider.
-        
+
         Returns:
             Provider name string
         """
@@ -104,15 +109,15 @@ class AnthropicLLMProvider(LLMProvider):
     @property
     def max_tokens(self) -> int:
         """Get the maximum tokens supported by this provider.
-        
+
         Returns:
             Maximum tokens as integer
         """
         return self._max_tokens
 
-    def get_model_info(self) -> Dict[str, Any]:
+    def get_model_info(self) -> dict[str, Any]:
         """Get information about the Anthropic model.
-        
+
         Returns:
             Dictionary with model information
         """
@@ -125,7 +130,7 @@ class AnthropicLLMProvider(LLMProvider):
 
     def get_available_models(self) -> list[str]:
         """Get list of available Anthropic models.
-        
+
         Returns:
             List of model names
         """
@@ -138,17 +143,17 @@ class AnthropicLLMProvider(LLMProvider):
 
 # Convenience function to create Anthropic provider
 def create_anthropic_provider(
-    api_key: Optional[str] = None,
+    api_key: str | None = None,
     model_name: str = "claude-3-sonnet-20240229",
     max_tokens: int = 2048,
 ) -> AnthropicLLMProvider:
     """Create Anthropic LLM provider.
-    
+
     Args:
         api_key: Anthropic API key
         model_name: Model name
         max_tokens: Maximum tokens to generate
-        
+
     Returns:
         AnthropicLLMProvider instance
     """

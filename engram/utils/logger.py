@@ -2,7 +2,7 @@
 
 import logging
 import sys
-from typing import Any, Dict, Optional
+from typing import Any
 
 import structlog
 from structlog.stdlib import LoggerFactory
@@ -13,7 +13,7 @@ from engram.utils.config import get_settings
 def configure_logging() -> None:
     """Configure structured logging for the application."""
     settings = get_settings()
-    
+
     # Configure structlog
     structlog.configure(
         processors=[
@@ -25,7 +25,8 @@ def configure_logging() -> None:
             structlog.processors.StackInfoRenderer(),
             structlog.processors.format_exc_info,
             structlog.processors.UnicodeDecoder(),
-            structlog.processors.JSONRenderer() if settings.is_production 
+            structlog.processors.JSONRenderer()
+            if settings.is_production
             else structlog.dev.ConsoleRenderer(colors=True),
         ],
         context_class=dict,
@@ -33,7 +34,7 @@ def configure_logging() -> None:
         wrapper_class=structlog.stdlib.BoundLogger,
         cache_logger_on_first_use=True,
     )
-    
+
     # Configure standard library logging
     logging.basicConfig(
         format="%(message)s",
@@ -44,10 +45,10 @@ def configure_logging() -> None:
 
 def get_logger(name: str) -> structlog.stdlib.BoundLogger:
     """Get a structured logger instance.
-    
+
     Args:
         name: Logger name (usually __name__)
-        
+
     Returns:
         Configured structured logger
     """
@@ -60,11 +61,11 @@ def log_request(
     path: str,
     status_code: int,
     duration_ms: float,
-    request_id: Optional[str] = None,
+    request_id: str | None = None,
     **kwargs: Any,
 ) -> None:
     """Log HTTP request details.
-    
+
     Args:
         logger: Structured logger instance
         method: HTTP method
@@ -88,11 +89,11 @@ def log_request(
 def log_error(
     logger: structlog.stdlib.BoundLogger,
     error: Exception,
-    context: Optional[Dict[str, Any]] = None,
-    request_id: Optional[str] = None,
+    context: dict[str, Any] | None = None,
+    request_id: str | None = None,
 ) -> None:
     """Log error with context.
-    
+
     Args:
         logger: Structured logger instance
         error: Exception instance

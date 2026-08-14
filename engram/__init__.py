@@ -13,12 +13,13 @@ __description__ = "Universal Memory Layer for Multi-Provider LLMs"
 from engram.utils.config import Settings, get_settings
 from engram.utils.logger import get_logger
 
+
 __all__ = [
-    "__version__",
-    "__author__",
-    "__email__",
-    "__description__",
     "Settings",
-    "get_settings",
+    "__author__",
+    "__description__",
+    "__email__",
+    "__version__",
     "get_logger",
+    "get_settings",
 ]

@@ -1,26 +1,30 @@
 """FastAPI server application."""
 
-import time
+from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
-from typing import AsyncGenerator
+import time
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI
+from fastapi.encoders import jsonable_encoder
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
+from starlette.exceptions import HTTPException as StarletteHTTPException
 
+from engram.api.analytics_routes import router as analytics_router
+from engram.api.chat_routes import router as chat_router
+from engram.api.connector_routes import router as connector_router
+from engram.api.graph_routes import router as graph_router
+from engram.api.ingest_routes import router as ingest_router
+from engram.api.memory_routes import router as memory_router
 from engram.api.middleware import AuthMiddleware, RequestLoggingMiddleware
 from engram.api.models import HealthResponse
-from engram.api.routes import router
-from engram.api.ingest_routes import router as ingest_router
-from engram.api.graph_routes import router as graph_router
-from engram.api.chat_routes import router as chat_router
-from engram.api.router_routes import router as router_router
 from engram.api.processing_routes import router as processing_router
-from engram.api.analytics_routes import router as analytics_router
-from engram.api.connector_routes import router as connector_router
-from engram.api.memory_routes import router as memory_router
+from engram.api.router_routes import router as router_router
+from engram.api.routes import router
 from engram.utils.config import get_settings
 from engram.utils.logger import get_logger
+
 
 logger = get_logger(__name__)
 settings = get_settings()
@@ -32,15 +36,16 @@ start_time = time.time()
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     """Application lifespan manager."""
+    del app
     # Startup
     logger.info("Starting Engram API server")
     logger.info(f"Environment: {settings.app_env}")
     logger.info(f"Debug mode: {settings.debug}")
     logger.info(f"Vector backend: {settings.vector_backend}")
     logger.info(f"Embeddings provider: {settings.default_embeddings_provider}")
-    
+
     yield
-    
+
     # Shutdown
     logger.info("Shutting down Engram API server")
 
@@ -97,7 +102,7 @@ async def root():
 async def health_check():
     """Health check endpoint."""
     uptime = time.time() - start_time
-    
+
     return HealthResponse(
         status="ok",
         uptime_seconds=uptime,
@@ -106,9 +111,11 @@ async def health_check():
     )
 
 
-@app.exception_handler(404)
-async def not_found_handler(request, exc):
+@app.exception_handler(StarletteHTTPException)
+async def http_exception_handler(request, exc):
     """Handle 404 errors."""
+    if exc.status_code != 404 or exc.detail != "Not Found":
+        return JSONResponse(status_code=exc.status_code, content={"detail": exc.detail})
     return JSONResponse(
         status_code=404,
         content={
@@ -116,28 +123,31 @@ async def not_found_handler(request, exc):
             "error_code": "NOT_FOUND",
             "path": str(request.url.path),
             "timestamp": time.time(),
-        }
+        },
     )
 
 
-@app.exception_handler(422)
+@app.exception_handler(RequestValidationError)
 async def validation_error_handler(request, exc):
     """Handle validation errors."""
+    del request
     return JSONResponse(
         status_code=422,
         content={
             "error": "Validation error",
             "error_code": "VALIDATION_ERROR",
-            "details": exc.errors() if hasattr(exc, 'errors') else str(exc),
+            "details": jsonable_encoder(exc.errors())
+            if hasattr(exc, "errors")
+            else str(exc),
             "timestamp": time.time(),
-        }
+        },
     )
 
 
 def main():
     """Main entry point for running the server."""
     import uvicorn
-    
+
     uvicorn.run(
         "engram.api.server:app",
         host="0.0.0.0",

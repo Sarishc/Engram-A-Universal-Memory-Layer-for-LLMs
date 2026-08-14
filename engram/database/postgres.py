@@ -1,14 +1,15 @@
 """PostgreSQL database configuration and session management."""
 
-from typing import Generator, Optional
+from collections.abc import Generator
 
 from sqlalchemy import create_engine, text
-from sqlalchemy.orm import sessionmaker, Session
+from sqlalchemy.orm import Session, sessionmaker
 from sqlalchemy.pool import QueuePool
 
 from engram.database.models import Base
 from engram.utils.config import get_settings
 from engram.utils.logger import get_logger
+
 
 logger = get_logger(__name__)
 settings = get_settings()
@@ -30,7 +31,7 @@ SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
 
 def get_db_session() -> Generator[Session, None, None]:
     """Get database session for dependency injection.
-    
+
     Yields:
         SQLAlchemy session
     """
@@ -47,7 +48,7 @@ def get_db_session() -> Generator[Session, None, None]:
 
 def get_session() -> Session:
     """Get database session directly.
-    
+
     Returns:
         SQLAlchemy session
     """
@@ -76,7 +77,7 @@ def drop_tables() -> None:
 
 def health_check() -> dict:
     """Check database connection health.
-    
+
     Returns:
         Dictionary with health status
     """
@@ -84,7 +85,7 @@ def health_check() -> dict:
         with engine.connect() as connection:
             result = connection.execute(text("SELECT 1"))
             result.fetchone()
-        
+
         return {
             "status": "healthy",
             "database": "postgresql",
@@ -101,7 +102,7 @@ def health_check() -> dict:
 
 def get_database_info() -> dict:
     """Get database connection information.
-    
+
     Returns:
         Dictionary with database info
     """
@@ -110,13 +111,13 @@ def get_database_info() -> dict:
             # Get PostgreSQL version
             version_result = connection.execute(text("SELECT version()"))
             version = version_result.fetchone()[0]
-            
+
             # Get database size
-            size_result = connection.execute(text(
-                "SELECT pg_size_pretty(pg_database_size(current_database()))"
-            ))
+            size_result = connection.execute(
+                text("SELECT pg_size_pretty(pg_database_size(current_database()))")
+            )
             size = size_result.fetchone()[0]
-            
+
             return {
                 "version": version,
                 "size": size,
