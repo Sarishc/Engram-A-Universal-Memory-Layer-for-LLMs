@@ -280,7 +280,7 @@ export function ChatIngestForm() {
               {messages.length === 0 && (
                 <div className="text-center py-8 text-muted-foreground">
                   <MessageSquare className="h-12 w-12 mx-auto mb-4 opacity-50" />
-                  <p>No messages added yet. Click "Add Message" to get started.</p>
+                  <p>No messages added yet. Click &quot;Add Message&quot; to get started.</p>
                 </div>
               )}
             </div>

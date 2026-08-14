@@ -5,7 +5,7 @@ test.describe('Chat', () => {
     await page.goto('/chat');
 
     // Check if the main heading is visible
-    await expect(page.getByRole('heading', { name: /chat with memories/i })).toBeVisible();
+    await expect(page.getByRole('heading', { name: /chat with memories/i, level: 1 })).toBeVisible();
 
     // Check if chat input is present
     await expect(page.getByPlaceholder(/ask about your memories/i)).toBeVisible();
@@ -15,7 +15,15 @@ test.describe('Chat', () => {
   });
 
   test('should send a message', async ({ page }) => {
+    await page.route('**/v1/chat', async (route) => {
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ data: { message: { role: 'assistant', content: 'Machine learning response' }, memories_used: [] } }),
+      });
+    });
     await page.goto('/chat');
+    await page.waitForTimeout(300);
 
     // Type a message
     const messageInput = page.getByPlaceholder(/ask about your memories/i);
@@ -27,12 +35,13 @@ test.describe('Chat', () => {
     // Should show the user message
     await expect(page.getByText('What is machine learning?')).toBeVisible();
 
-    // Should show loading or response
-    await expect(page.getByText(/thinking|loading/i)).toBeVisible();
+    // Should show the grounded assistant response returned by the API.
+    await expect(page.getByText('Machine learning response')).toBeVisible();
   });
 
   test('should use keyboard shortcut to send message', async ({ page }) => {
     await page.goto('/chat');
+    await page.waitForTimeout(300);
 
     // Type a message
     const messageInput = page.getByPlaceholder(/ask about your memories/i);

@@ -1,7 +1,6 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { useSearchParams } from 'next/navigation';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { UrlIngestForm } from '@/components/forms/UrlIngestForm';
@@ -19,15 +18,14 @@ import {
 import { Badge } from '@/components/ui/badge';
 
 export default function IngestPage() {
-  const searchParams = useSearchParams();
   const [activeTab, setActiveTab] = useState('url');
 
   useEffect(() => {
-    const tab = searchParams.get('tab');
+    const tab = new URLSearchParams(window.location.search).get('tab');
     if (tab && ['url', 'file', 'chat'].includes(tab)) {
       setActiveTab(tab);
     }
-  }, [searchParams]);
+  }, []);
 
   return (
     <div className="p-6 space-y-6">

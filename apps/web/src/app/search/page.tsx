@@ -1,7 +1,6 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { useSearchParams } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
 import { api } from '@/lib/api';
 import { queryKeys } from '@/lib/query';
@@ -29,7 +28,6 @@ import { Memory, ModalityType, SearchFilters } from '@/lib/types';
 import { toast } from 'sonner';
 
 export default function SearchPage() {
-  const searchParams = useSearchParams();
   const { tenantId, userId } = useUIStore();
   
   const [query, setQuery] = useState('');
@@ -45,11 +43,11 @@ export default function SearchPage() {
 
   // Get initial query from URL
   useEffect(() => {
-    const urlQuery = searchParams.get('q');
+    const urlQuery = new URLSearchParams(window.location.search).get('q');
     if (urlQuery) {
       setQuery(urlQuery);
     }
-  }, [searchParams]);
+  }, []);
 
   // Search query
   const { data: searchResults, isLoading, error } = useQuery({
@@ -78,9 +76,8 @@ export default function SearchPage() {
     enabled: !!query.trim() && !!tenantId,
   });
 
-  const handleSearch = (searchQuery: string, searchFilters: any) => {
+  const handleSearch = (searchQuery: string) => {
     setQuery(searchQuery);
-    setFilters(searchFilters);
   };
 
   const handleMemorySelect = (memory: Memory) => {
@@ -239,7 +236,7 @@ export default function SearchPage() {
                   Found {searchResults.total_count} memories
                 </p>
                 <div className="flex items-center space-x-2">
-                  {onSendToChat && selectedMemory && (
+                  {selectedMemory && (
                     <Button
                       size="sm"
                       onClick={() => handleSendToChat(selectedMemory)}

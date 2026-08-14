@@ -151,7 +151,7 @@ function KeyRevealModal({ isOpen, keyData, onClose }: KeyRevealModalProps) {
             <div className="flex items-center space-x-2">
               <AlertCircle className="h-4 w-4 text-yellow-600" />
               <p className="text-sm text-yellow-800">
-                This is the only time you'll see this key. Make sure to copy it now.
+                This is the only time you&apos;ll see this key. Make sure to copy it now.
               </p>
             </div>
           </div>

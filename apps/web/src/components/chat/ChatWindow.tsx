@@ -80,9 +80,6 @@ export function ChatWindow({ className }: ChatWindowProps) {
       });
     },
     onSuccess: (response) => {
-      // Add user message
-      addMessage({ role: 'user', content: inputMessage });
-      
       // Add assistant response with streaming effect
       const assistantMessage = { role: 'assistant', content: '' };
       addMessage(assistantMessage);
@@ -113,7 +110,7 @@ export function ChatWindow({ className }: ChatWindowProps) {
 
   const handleSendMessage = () => {
     if (!inputMessage.trim() || isLoading) return;
-    
+    addMessage({ role: 'user', content: inputMessage });
     setIsLoading(true);
     chatMutation.mutate(inputMessage);
   };
@@ -164,6 +161,7 @@ export function ChatWindow({ className }: ChatWindowProps) {
           <Button
             variant="ghost"
             size="icon"
+            aria-label="Chat settings"
             onClick={() => setShowSettings(!showSettings)}
           >
             <Settings className="h-4 w-4" />
@@ -172,6 +170,7 @@ export function ChatWindow({ className }: ChatWindowProps) {
           <Button
             variant="ghost"
             size="icon"
+            aria-label="New chat"
             onClick={newChat}
           >
             <Plus className="h-4 w-4" />
@@ -180,6 +179,7 @@ export function ChatWindow({ className }: ChatWindowProps) {
           <Button
             variant="ghost"
             size="icon"
+            aria-label="Clear chat"
             onClick={clearChat}
           >
             <Trash2 className="h-4 w-4" />
@@ -384,6 +384,7 @@ export function ChatWindow({ className }: ChatWindowProps) {
             onClick={handleSendMessage}
             disabled={!inputMessage.trim() || isLoading}
             size="icon"
+            aria-label="Send message"
           >
             {isLoading ? (
               <Loader2 className="h-4 w-4 animate-spin" />
