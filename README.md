@@ -9,7 +9,7 @@
 | :-- | :-- |
 | **Status** | Open-source prototype. Not deployed. CI is currently failing (see [Known limitations](#known-limitations)) |
 | **Stack** | Python 3.11 · FastAPI · SQLAlchemy + Alembic · PostgreSQL · Chroma or Pinecone · Redis + RQ · Next.js 14 |
-| **Tests** | 147 pytest functions in [`tests/`](tests) · 4 Playwright specs in [`apps/web/tests`](apps/web/tests) |
+| **Tests** | 144 pytest tests in [`tests/`](tests) · 4 Playwright spec files (16 tests) in [`apps/web/tests`](apps/web/tests) |
 | **Docs** | [Architecture](docs/architecture.md) · [API reference](docs/api_reference.md) · [Second-brain features](docs/SECOND_BRAIN.md) · [Full setup guide](docs/reference/full-guide.md) |
 
 ## The problem
@@ -112,7 +112,7 @@ client = EngramClient(api_key="<your-api-key>", base_url="http://localhost:8000"
 ## Testing
 
 ```bash
-make test        # pytest (147 test functions in tests/)
+make test        # pytest (144 tests in tests/)
 make test-cov    # with a coverage report
 cd apps/web && npx playwright test   # 4 end-to-end specs; needs the API and dashboard running
 ```
