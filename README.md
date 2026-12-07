@@ -23,9 +23,9 @@ Engram is that plumbing as a separate service. Many apps and tenants can share i
 - **Multimodal ingestion:** web pages, PDFs, images, video (with Whisper transcription) and chat exports. See [`engram/ingest/`](engram/ingest).
 - **Ranked retrieval:** each hit is re-scored as `α·similarity + β·recency + γ·importance − δ·decay` ([`core/retrieval.py`](engram/core/retrieval.py)). All four weights and the recency half-life are configurable (`RANK_*`, `RECENCY_TAU_DAYS`).
 - **Consolidation and forgetting:** similar memories are merged ([`consolidation.py`](engram/core/consolidation.py)), and low-importance ones expire on a schedule ([`forgetting.py`](engram/core/forgetting.py)).
-- **Knowledge graph:** entities and relations are extracted from ingested content and queried as subgraphs ([`engram/graph/`](engram/graph)).
+- **Knowledge graph:** entities are extracted with spaCy named-entity recognition plus regex rules, linked, and queried as subgraphs ([`engram/graph/`](engram/graph)).
 - **RAG chat:** answers are grounded in a tenant's memories ([`api/chat_routes.py`](engram/api/chat_routes.py)).
-- **Provider-agnostic:** the providers are OpenAI, Anthropic, Google, and local sentence-transformers ([`engram/providers/`](engram/providers)). The vector store is Chroma or Pinecone ([`engram/vectordb/`](engram/vectordb)), chosen by configuration.
+- **Provider-agnostic:** embeddings come from OpenAI, Google or a local sentence-transformers model; completions from OpenAI, Anthropic or Google ([`engram/providers/`](engram/providers)). Anthropic has no embeddings API. The vector store is Chroma or Pinecone ([`engram/vectordb/`](engram/vectordb)), chosen by configuration.
 - **Multi-tenant API keys with scopes:** for example `memories:read`, `ingest:write` and `admin:*` ([`api/auth.py`](engram/api/auth.py)).
 - **Connectors:** Google Drive, Notion and Slack sync, each off by default ([`engram/connectors/`](engram/connectors)).
 - **SDKs:** a Python client ([`sdk/python`](sdk/python)) and a TypeScript client ([`sdk/typescript`](sdk/typescript)).
@@ -84,7 +84,8 @@ The main settings are below. All of them are listed in [`env.example`](env.examp
 
 | Variable | Purpose |
 | :-- | :-- |
-| `DEFAULT_LLM_PROVIDER`, `DEFAULT_EMBEDDINGS_PROVIDER` | `openai`, `anthropic`, `google` or `local` |
+| `DEFAULT_LLM_PROVIDER` | `openai`, `anthropic` or `google` |
+| `DEFAULT_EMBEDDINGS_PROVIDER` | `local` (default), `openai` or `google` |
 | `OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, `GOOGLE_APPLICATION_CREDENTIALS` | Provider credentials |
 | `VECTOR_BACKEND` | `chroma` (local, default) or `pinecone` |
 | `DATABASE_URL`, `REDIS_URL` | PostgreSQL and Redis |
