@@ -1,6 +1,6 @@
 # Engram progress
 
-Next up: **S-001** — make Python dependency installation reproducible in CI and local development.
+Next up: **S-001** — make faster-whisper/PyAV an optional video extra so the core install and tests run.
 
 ## Daily log
 
