@@ -20,6 +20,13 @@ Baseline: `99126710` (merge PR #6). Status means demonstrated end-to-end behavio
 | `venv/bin/python -m compileall -q sdk/python`; `venv/bin/python setup.py sdist` | PASS syntax compilation and root Python source archive. This is **not** a separately packaged SDK: no `sdk/python` build metadata. |
 | `./apps/web/node_modules/.bin/tsc --noEmit --target es2020 --module commonjs --skipLibCheck sdk/typescript/index.ts` | FAIL `TS2580: Cannot find name 'module'` at lines 295–297. No SDK package manifest/build script. |
 
+
+## Follow-up verification — 2026-12-07
+
+After moving Whisper/FFmpeg to the `video` extra and local model packages to the `local` extra, `make install` completed on Python 3.11.18. `pip install --dry-run ".[video]"` resolved `faster-whisper-1.2.1` and a prebuilt `av-18.1.1-cp311-abi3-manylinux_2_28_x86_64.whl`; this validates dependency resolution but does not prove transcription. The first install attempt without the `local` split ran out of disk space downloading CUDA dependencies pulled by Torch. Core installation now omits sentence-transformers and CLIP; local embedding behavior requires `pip install ".[local]"` and remains unverified.
+
+`make test` now executes: **86 passed, 58 failed** in 16.76 seconds. Failures include auth middleware raising `HTTPException` from middleware (`tests/test_auth_scopes.py`, `tests/test_api.py`), memory store and retrieval mocks, graph assertions, and Pinecone adapter mocks. The full traceback is in the command output from this run; these are not evidence of feature readiness. Coverage below 80% was not measured independently because the suite failed. `make migrate`, live health, worker and Playwright remain pending after the core install.
+
 ## Claimed feature matrix
 
 | Claim | Status | Evidence and limit |
