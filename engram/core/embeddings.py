@@ -26,7 +26,10 @@ class EmbeddingsFacade:
         try:
             from engram.providers.local_sentence_transformers import LocalSentenceTransformersProvider
             ProviderFactory.register_embeddings_provider("local", LocalSentenceTransformersProvider)
-            
+        except ImportError:
+            logger.info("Local embeddings unavailable; install engram[local] to enable them")
+
+        try:
             from engram.providers.openai_provider import OpenAIEmbeddingsProvider
             ProviderFactory.register_embeddings_provider("openai", OpenAIEmbeddingsProvider)
             
@@ -34,7 +37,6 @@ class EmbeddingsFacade:
             ProviderFactory.register_embeddings_provider("google", GoogleEmbeddingsProvider)
             
             logger.info(f"Registered embeddings providers: {ProviderFactory.list_embeddings_providers()}")
-            
         except Exception as e:
             logger.error(f"Failed to register some embeddings providers: {e}")
 

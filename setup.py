@@ -30,6 +30,15 @@ setup(
     python_requires=">=3.11",
     install_requires=requirements,
     extras_require={
+        "local": [
+            "sentence-transformers==2.2.2",
+            "huggingface-hub==0.19.4",
+            "open-clip-torch==2.20.0",
+        ],
+        "video": [
+            "faster-whisper>=1.1,<2",
+            "ffmpeg-python==0.2.0",
+        ],
         "dev": [
             "pytest>=7.4.3",
             "pytest-cov>=4.1.0",
